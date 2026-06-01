@@ -1,0 +1,91 @@
+# docker-compose.yml — Foundry RLM License Server
+# Compatible with: QNAP Container Station, Docker Desktop, any Linux host
+#
+# ══════════════════════════════════════════════════════════════════════════════
+# BEFORE YOU START — read these three things:
+# ══════════════════════════════════════════════════════════════════════════════
+#
+#  1. MAC ADDRESS (critical)
+#     Foundry licenses are locked to the server's MAC address.
+#     Choose a fixed locally-administered MAC (starts with x2, x6, xA, or xE)
+#     and replace BOTH occurrences of "02:xx:xx:xx:xx:xx" below.
+#     Then register this MAC when activating your license on
+#     https://licensing.foundry.com
+#
+#     Example locally-administered MAC: 02:11:22:33:44:55
+#
+#  2. LICENSE FILE
+#     Place your Foundry .lic file in  ../server/licenses/foundry.lic
+#     (relative to this compose file).
+#
+#  3. LINUX BINARIES
+#     Place rlm, foundry, rlmutil  in  ./bin/
+#     See docker/bin/README.md for download instructions.
+#
+# Deploy on QNAP Container Station:
+#   Option A (UI):  Container Station → Create → Upload compose file
+#   Option B (SSH): ssh admin@<qnap-ip>
+#                   cd /path/to/NukeLicenseServerSetup
+#                   docker compose -f docker/docker-compose.yml up -d
+#
+# ══════════════════════════════════════════════════════════════════════════════
+
+services:
+  foundry-rlm:
+    build:
+      context: ./docker          # directory containing the Dockerfile
+      dockerfile: Dockerfile
+    image: foundry-rlm:latest
+    container_name: foundry-rlm
+
+    # ── Fixed MAC address ─────────────────────────────────────────────────────
+    # CHANGE THIS to your chosen MAC and use the same value when activating
+    # the license on licensing.foundry.com
+    mac_address: "02:xx:xx:xx:xx:xx"
+
+    # ── Ports ─────────────────────────────────────────────────────────────────
+    ports:
+      - "5053:5053"   # RLM main daemon
+      - "4101:4101"   # Foundry ISV daemon
+
+    # ── Volumes ───────────────────────────────────────────────────────────────
+    volumes:
+      # License file (read-only)
+      - ../server/licenses/foundry.lic:/licenses/foundry.lic:ro
+      # Options file (optional — remove this line if you don't use one)
+      - ../server/foundry.opt:/licenses/foundry.opt:ro
+      # Persistent logs (survives container restarts)
+      - rlm-logs:/logs
+
+    # ── Reliability ───────────────────────────────────────────────────────────
+    restart: always           # auto-start on NAS boot and after crashes
+
+    # ── Resource limits (adjust to your NAS model) ────────────────────────────
+    # The RLM daemon is very lightweight (~20 MB RAM, negligible CPU).
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "128M"
+        reservations:
+          memory: "32M"
+
+    # ── Healthcheck (mirrors the one in Dockerfile) ───────────────────────────
+    healthcheck:
+      test: ["/opt/foundry-rlm/rlmutil", "rlmstat", "-a", "-c", "5053@localhost"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+
+    # ── Logging ───────────────────────────────────────────────────────────────
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# Named volume for RLM debug logs (persists across container updates)
+volumes:
+  rlm-logs:
+    driver: local

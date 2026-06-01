@@ -1,0 +1,77 @@
+# foundry.opt — RLM Options File for the Foundry ISV daemon
+#
+# Place this file at server/foundry.opt (already the default location
+# referenced by install-service.ps1 and install.sh).
+#
+# RLM reads this file at startup. Changes require a daemon restart.
+#
+# Full RLM options reference:
+#   https://www.reprisesoftware.com/RLM_Enduser.html  (section "Options File")
+# ---------------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------------
+# LOGGING
+# ---------------------------------------------------------------------------
+
+# Append a human-readable checkout/checkin log.
+# Use '+' prefix to append rather than overwrite on restart.
+# REPORTLOG +/var/log/foundry-rlm/report.log          # macOS example
+# REPORTLOG +C:\ProgramData\Foundry\rlm\report.log    # Windows example
+
+# Append a verbose debug log (very chatty – useful for diagnosing problems).
+# DEBUGLOG  +/var/log/foundry-rlm/debug.log
+
+
+# ---------------------------------------------------------------------------
+# TIMEOUTS
+# ---------------------------------------------------------------------------
+
+# Return a license to the pool if a client has held it idle for N seconds.
+# Nuke keeps an active heartbeat while rendering, so 600 s (10 min) is safe.
+# Remove or raise this if users frequently lose licenses mid-work.
+TIMEOUT nuke 600
+
+# If you have other Foundry products served by the same server, add them:
+# TIMEOUT hiero     600
+# TIMEOUT mari      600
+# TIMEOUT katana    600
+# TIMEOUT modo      600
+
+
+# ---------------------------------------------------------------------------
+# ACCESS CONTROL
+# ---------------------------------------------------------------------------
+# By default every user on the network can check out any license.
+# Uncomment and edit the lines below to restrict access.
+
+# Allow only specific users to check out nuke:
+# INCLUDE nuke USER alice bob carol
+
+# Allow only specific hostnames:
+# INCLUDE nuke HOST workstation-01 workstation-02 render-farm-01
+
+# Block a specific user from checking out nuke:
+# EXCLUDE nuke USER intern-machine
+
+# Block a specific host:
+# EXCLUDE nuke HOST old-workstation
+
+
+# ---------------------------------------------------------------------------
+# ROAMING (checked-out / borrowed licenses)
+# ---------------------------------------------------------------------------
+# Allow users to "borrow" a license for offline use (laptop travel, etc.).
+# MAX_ROAM_COUNT limits how many of the total seats can be borrowed at once.
+# MAX_ROAM_HOURS  sets the maximum borrow duration.
+
+# MAX_ROAM_COUNT nuke 1
+# MAX_ROAM_HOURS nuke 72
+
+
+# ---------------------------------------------------------------------------
+# MISCELLANEOUS
+# ---------------------------------------------------------------------------
+
+# Log every checkout/checkin event to stdout (useful for debugging startup):
+# DEBUGLOG +stdout

@@ -1,0 +1,16 @@
+# Actual license files (contain private keys – never commit these)
+*.lic
+!*.lic.template
+
+# RLM binaries (downloaded separately from Foundry)
+server/bin/
+docker/bin/
+
+# Log files
+*.log
+*.dlog
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
